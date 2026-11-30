@@ -342,7 +342,7 @@ function vHome() {
   if (d.pick && (d.pickLeft || []).length) h += '<div class="card" data-go="req" style="cursor:pointer;border:1.5px solid var(--pur)"><div class="row"><b>🎁 ' + (+d.pick.month.slice(5)) + '월 지정 제품</b><span class="sp"></span><span class="badge warn">신청 전</span></div>' +
     '<div class="muted" style="margin-top:4px">' + esc(d.pickLeft.join(', ')) + ' — 제품 신청에서 함께 신청해 주세요 ›</div></div>';
   if (na || waitReq || waitInq) h += '<div class="card"><div class="chips">' +
-    (na ? '<span class="chip on" data-go="inq">💬 새 답변 ' + na + '건</span>' : '') +
+    (na ? '<span class="chip on" data-go="inq">💬 새 메시지 ' + na + '건</span>' : '') +
     (waitReq ? '<span class="chip" data-go="req">📦 발송 대기 ' + waitReq + '건</span>' : '') +
     (waitInq ? '<span class="chip" data-go="inq">⏳ 답변 대기 ' + waitInq + '건</span>' : '') + '</div></div>';
   h += '<div class="card" data-go="guide" style="cursor:pointer;border:1.5px solid var(--pur2)"><div class="row"><h3 style="margin:0">📖 활동 가이드</h3><span class="sp"></span><span class="badge pur">전체 보기 ›</span></div>' +
@@ -638,12 +638,14 @@ function vInq() {
     return '<span class="chip ' + (S.kind === k ? 'on' : '') + '" data-k="' + k + '">' + k + '</span>'; }).join('') + '</div>' +
     '<textarea class="in" id="qtext" style="margin-top:10px" placeholder="궁금한 점을 남겨 주세요. 담당자가 확인 후 답변드려요."></textarea>' +
     '<button class="btn" id="qsend">보내기</button><div class="muted" style="margin-top:8px">운영 시간 평일 09:00~16:00 (점심 11:30~12:30 제외)</div></div>';
-  h += '<div class="card"><h3>문의 내역</h3>' + (d.inq.length ? d.inq.map(function (q) {
+  h += '<div class="card"><h3>문의 · 담당자 메시지</h3>' + (d.inq.length ? d.inq.map(function (q) {
     var fresh = adminCount(q) > (+seen[q.id] || 0);
-    return '<div class="qa' + (q.pending ? ' pend' : '') + '"><div class="row"><span class="badge">' + esc(q.kind) + '</span><span class="muted">' + esc(q.date) + '</span><span class="sp"></span>' +
-      (q.pending ? '<span class="badge">보내는 중…</span>' : q.waiting ? '<span class="badge warn">답변 대기</span>' : q.closed && !fresh ? '<span class="badge ok">확인 완료</span>' : '<span class="badge ok">답변 완료' + (fresh ? ' · 새 답변' : '') + '</span>') + '</div>' +
+    return '<div class="qa' + (q.pending ? ' pend' : '') + '"' + (q.fromAdmin ? ' style="border-left:3px solid var(--pur);padding-left:10px"' : '') + '><div class="row">' +
+      (q.fromAdmin ? '<span class="badge pur">✉️ 담당자 메시지</span>' : '<span class="badge">' + esc(q.kind) + '</span>') + '<span class="muted">' + esc(q.date) + '</span><span class="sp"></span>' +
+      (q.pending ? '<span class="badge">보내는 중…</span>' : q.waiting ? '<span class="badge warn">답변 대기</span>' : fresh ? '<span class="badge warn">새 메시지</span>' :
+        q.closed ? '<span class="badge ok">확인 완료</span>' : q.fromAdmin ? '<span class="badge ok">확인함</span>' : '<span class="badge ok">답변 완료</span>') + '</div>' +
       threadHtml(q, false) +
-      (q.pending || S.ro ? '' : '<div class="btns"><input class="in" data-rep="' + esc(q.id) + '" placeholder="이어서 물어보기" style="padding:9px 12px;font-size:15px"><button class="btn sm" data-rsend="' + esc(q.id) + '">보내기</button></div>') + '</div>';
+      (q.pending || S.ro ? '' : '<div class="btns"><input class="in" data-rep="' + esc(q.id) + '" placeholder="' + (q.fromAdmin ? '답장하기' : '이어서 물어보기') + '" style="padding:9px 12px;font-size:15px"><button class="btn sm" data-rsend="' + esc(q.id) + '">보내기</button></div>') + '</div>';
   }).join('') : '<div class="empty">문의 내역이 없어요.</div>') + '</div>';
   $('#view').innerHTML = h;
   if (!S.ro && d.inq.some(function (q) { return adminCount(q) > (+seen[q.id] || 0); })) {
@@ -816,16 +818,28 @@ function memberSheet(a) {
 function vAdmInq() {
   var d = S.d, f = S.qf || 'wait', list = d.inq.filter(function (q) { return f === 'all' || q.waiting; });
   var wait = d.inq.filter(function (q) { return q.waiting; }).length;
-  $('#view').innerHTML = '<div class="card"><div class="row"><h3 style="margin:0">문의</h3><span class="sp"></span>' +
+  var to = (d.list || []).filter(function (a) { return a.canLogin; });
+  $('#view').innerHTML = '<div class="card"><h3>✉️ 메시지 보내기</h3><div class="muted">고른 앰버서더 한 명의 앱 [문의] 탭에만 보여요.</div>' +
+    '<select class="in" id="mto" style="margin-top:8px"><option value="">받는 사람 선택</option>' + to.map(function (a) { return '<option value="' + esc(a.id) + '"' + (S.mto === a.id ? ' selected' : '') + '>' + esc(a.nick) + (a.name ? ' (' + esc(a.name) + ')' : '') + '</option>'; }).join('') + '</select>' +
+    '<textarea class="in" id="mtext" style="min-height:64px;margin-top:8px" placeholder="보낼 내용"></textarea><button class="btn" id="msend">보내기</button></div>' +
+    '<div class="card"><div class="row"><h3 style="margin:0">문의 · 메시지</h3><span class="sp"></span>' +
     '<span class="chip ' + (f === 'wait' ? 'on' : '') + '" data-qf="wait">답변 대기 ' + wait + '</span><span class="chip ' + (f === 'all' ? 'on' : '') + '" data-qf="all">전체 ' + d.inq.length + '</span></div></div>' +
     '<div class="card">' + (list.length ? list.map(function (q) {
-      return '<div class="qa"><div class="row"><b>' + esc(q.nick) + '</b><span class="badge">' + esc(q.kind) + '</span><span class="muted">' + esc(q.date) + '</span><span class="sp"></span>' +
-        (q.waiting ? '<span class="badge warn">답변 대기</span>' : q.closed ? '<span class="badge">답글 없이 완료</span>' : '<span class="badge ok">답변 완료</span>') + '</div>' + threadHtml(q, true) +
+      return '<div class="qa"><div class="row"><b>' + esc(q.nick) + '</b>' + (q.fromAdmin ? '<span class="badge pur">✉️ 담당자 메시지</span>' : '<span class="badge">' + esc(q.kind) + '</span>') + '<span class="muted">' + esc(q.date) + '</span><span class="sp"></span>' +
+        (q.waiting ? '<span class="badge warn">답변 대기</span>' : q.closed ? '<span class="badge">답글 없이 완료</span>' : q.fromAdmin && q.thread.every(function (m) { return m.by === 'admin'; }) ? '<span class="badge">보냄 · 답장 없음</span>' : '<span class="badge ok">답변 완료</span>') + '</div>' + threadHtml(q, true) +
         '<textarea class="in" data-ans="' + esc(q.id) + '" style="min-height:64px;margin-top:8px" placeholder="답글 입력"></textarea>' +
         '<div class="btns"><button class="btn sm" data-save="' + esc(q.id) + '">답글 보내기</button>' +
         (q.waiting ? '<button class="btn sm line" data-close="' + esc(q.id) + '">답글 없이 완료</button>' : q.closed ? '<button class="btn sm line" data-reopen="' + esc(q.id) + '">다시 대기로</button>' : '') + '</div></div>';
     }).join('') : '<div class="empty">' + (f === 'wait' ? '답변 대기 중인 문의가 없어요.' : '문의가 없어요.') + '</div>') + '</div>';
   document.querySelectorAll('[data-qf]').forEach(function (c) { c.onclick = function () { S.qf = c.dataset.qf; vAdmInq(); }; });
+  $('#msend').onclick = function () {
+    var id = $('#mto').value, v = $('#mtext').value.trim(), b = $('#msend');
+    if (!id) { toast('받는 사람을 골라 주세요.'); return; }
+    if (!v) { toast('보낼 내용을 넣어 주세요.'); return; }
+    b.disabled = true; b.textContent = '보내는 중…'; S.mto = id;
+    call('appAdminMessage', S.t, id, v).then(function (r) { setData(r); S.qf = 'all'; toast('보냈어요. 앰버서더 앱과 PC에 표시돼요.'); renderAdmin(); })
+      .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = '보내기'; });
+  };
   document.querySelectorAll('[data-close],[data-reopen]').forEach(function (b) {
     b.onclick = function () {
       var on = !!b.dataset.close;
