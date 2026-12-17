@@ -641,6 +641,9 @@ function vReq() {
       '<label>➕ 추가로 필요한 제품 (선택)</label>';
   } else h += '<label>제품과 수량</label>';
   h += extras.map(function (n) { return row(n, false); }).join('') +
+    (d.st.stopped || []).map(function (s) {
+      return '<div class="prow" style="opacity:.55"><div class="pn">' + esc(s.name) + '<div class="muted" style="font-size:12px">' + esc(s.note) + '</div></div><span class="badge">신청 중지</span></div>';
+    }).join('') +
     '<label>사용처 (사용 경로) <span class="badge warn">필수</span></label><input class="in" id="ruse" maxlength="100" placeholder="예: 우리 집 반려묘 화장실 · 블로그 포스팅 촬영용" value="' + esc(r.use || '') + '">' +
     '<label>받는 분 이름</label><input class="in" id="rname" placeholder="예: 홍길동" value="' + esc(r.name || '') + '">' +
     '<label>받는 분 연락처</label><input class="in" id="rphone" type="tel" inputmode="tel" placeholder="010-0000-0000" value="' + esc(r.phone || '') + '">' +
