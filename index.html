@@ -502,10 +502,21 @@ function copy(t) {
 }
 function fallbackCopy(t) { var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) {} x.remove(); }
 
+// 제목에 키워드가 있나: 붙여 쓴 그대로 또는 2글자 이상 조각으로 나뉘어 각각 들어 있어도 인정 (예: '고양이 카사바 모래' → 고양이모래 ✔)
+function kwIn(t, k) {
+  k = nk(k);
+  if (!k) return false;
+  var seg = function (s) {
+    if (t.indexOf(s) >= 0) return true;
+    for (var j = 2; j <= s.length - 2; j++) if (t.indexOf(s.slice(0, j)) >= 0 && seg(s.slice(j))) return true;
+    return false;
+  };
+  return t.indexOf(k) >= 0 || (k.length >= 4 && seg(k));
+}
 function guideCheck(title) {
   var st = S.d.st, t = nk(title);
-  var req = st.requiredKw.map(function (g) { return g.split('|'); }).map(function (g) { for (var i = 0; i < g.length; i++) if (t.indexOf(nk(g[i])) >= 0) return g[i]; return ''; }).filter(String);
-  var sub = st.subKw.filter(function (k) { return t.indexOf(nk(k)) >= 0; });
+  var req = st.requiredKw.map(function (g) { return g.split('|'); }).map(function (g) { for (var i = 0; i < g.length; i++) if (kwIn(t, g[i])) return g[i]; return ''; }).filter(String);
+  var sub = st.subKw.filter(function (k) { return kwIn(t, k); });
   return {req: req, sub: sub};
 }
 function checkList(c, title) {
