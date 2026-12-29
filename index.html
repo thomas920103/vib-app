@@ -579,7 +579,7 @@ function vPost() {
 function loadPostcode(cb) {
   if (window.daum && daum.Postcode) return cb();
   var sc = document.createElement('script');
-  sc.src = ['https:', '', 't1.daumcdn.net', 'mapjsapi', 'bundle', 'postcode', 'prod', 'postcode.v2.js'].join('/');
+  sc.src = ['https:', '', 't1.kakaocdn.net', 'mapjsapi', 'bundle', 'postcode', 'prod', 'postcode.v2.js'].join('/');
   sc.onload = cb;
   sc.onerror = function () { toast('주소 검색을 불러오지 못했어요. 주소를 직접 적어 주세요.'); };
   document.head.appendChild(sc);
